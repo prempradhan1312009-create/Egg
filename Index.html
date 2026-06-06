@@ -1,0 +1,419 @@
+ <!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Egg Drop Animation</title>
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=Fredoka+One&display=swap');
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      background: linear-gradient(180deg, #87CEEB 0%, #b0e0ff 60%, #c8f0c8 60%, #a8d8a8 100%);
+      height: 100vh;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: flex-start;
+      font-family: 'Fredoka One', cursive;
+    }
+
+    /* Sky clouds */
+    .cloud {
+      position: absolute;
+      background: white;
+      border-radius: 50px;
+      opacity: 0.8;
+    }
+    .cloud::before, .cloud::after {
+      content: '';
+      position: absolute;
+      background: white;
+      border-radius: 50%;
+    }
+    .cloud1 { width: 120px; height: 40px; top: 40px; left: 60px; }
+    .cloud1::before { width: 60px; height: 60px; top: -30px; left: 15px; }
+    .cloud1::after  { width: 40px; height: 40px; top: -20px; left: 55px; }
+
+    .cloud2 { width: 90px; height: 30px; top: 80px; right: 80px; }
+    .cloud2::before { width: 45px; height: 45px; top: -22px; left: 10px; }
+    .cloud2::after  { width: 30px; height: 30px; top: -14px; left: 45px; }
+
+    /* Ground */
+    .ground {
+      position: absolute;
+      bottom: 0;
+      width: 100%;
+      height: 40vh;
+      background: linear-gradient(180deg, #a8d8a8 0%, #7ec87e 100%);
+    }
+
+    /* Nest */
+    .nest {
+      position: absolute;
+      bottom: calc(40vh - 10px);
+      left: 50%;
+      transform: translateX(-50%);
+      width: 100px;
+      height: 35px;
+      background: radial-gradient(ellipse at center, #8B6914 60%, #5c4008 100%);
+      border-radius: 0 0 60px 60px;
+      box-shadow: inset 0 6px 10px rgba(0,0,0,0.3);
+      z-index: 5;
+    }
+    .nest::before {
+      content: '';
+      position: absolute;
+      top: 4px; left: 8px;
+      width: 84px; height: 20px;
+      background: repeating-linear-gradient(
+        45deg, #a07820, #a07820 4px, #6b4e10 4px, #6b4e10 8px
+      );
+      border-radius: 4px;
+      opacity: 0.6;
+    }
+
+    /* Egg wrapper — controls position */
+    #egg-wrapper {
+      position: absolute;
+      top: -80px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 10;
+    }
+
+    /* SVG egg */
+    #egg-svg {
+      width: 60px;
+      height: 80px;
+      transform-origin: center bottom;
+      filter: drop-shadow(0 4px 8px rgba(0,0,0,0.3));
+    }
+
+    /* Crack pieces */
+    .crack-container {
+      position: absolute;
+      bottom: calc(40vh + 14px);
+      left: 50%;
+      transform: translateX(-50%);
+      width: 80px;
+      height: 80px;
+      pointer-events: none;
+      z-index: 20;
+      display: none;
+    }
+    .crack-piece {
+      position: absolute;
+      width: 28px;
+      height: 36px;
+      border-radius: 50% 50% 40% 40%;
+      opacity: 0;
+    }
+    .crack-piece.left {
+      background: linear-gradient(135deg, #fff9e6, #ffe8a0);
+      left: 6px; top: 0;
+      clip-path: polygon(50% 0%, 0% 40%, 0% 100%, 55% 100%);
+    }
+    .crack-piece.right {
+      background: linear-gradient(135deg, #ffe8a0, #ffd060);
+      right: 6px; top: 0;
+      clip-path: polygon(50% 0%, 100% 40%, 100% 100%, 45% 100%);
+    }
+
+    /* Yolk splatter */
+    .yolk {
+      position: absolute;
+      bottom: calc(40vh - 8px);
+      left: 50%;
+      transform: translateX(-50%) scaleX(0) scaleY(0);
+      width: 60px; height: 30px;
+      background: radial-gradient(ellipse at center, #ffcc00 40%, #ff9900 80%, transparent 100%);
+      border-radius: 50%;
+      z-index: 8;
+      transform-origin: center center;
+    }
+
+    /* Stars / impact */
+    .impact-star {
+      position: absolute;
+      font-size: 22px;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 30;
+    }
+
+    /* Restart button */
+    #restart-btn {
+      position: absolute;
+      bottom: 30px;
+      background: #ff6b35;
+      color: white;
+      border: none;
+      padding: 12px 32px;
+      font-family: 'Fredoka One', cursive;
+      font-size: 1.2rem;
+      border-radius: 30px;
+      cursor: pointer;
+      box-shadow: 0 4px 15px rgba(255,107,53,0.4);
+      transition: transform 0.15s, box-shadow 0.15s;
+      opacity: 0;
+      z-index: 50;
+    }
+    #restart-btn:hover {
+      transform: scale(1.07);
+      box-shadow: 0 6px 20px rgba(255,107,53,0.5);
+    }
+
+    /* Title */
+    h1 {
+      position: absolute;
+      top: 18px;
+      font-size: 1.6rem;
+      color: white;
+      text-shadow: 0 2px 6px rgba(0,0,0,0.2);
+      letter-spacing: 1px;
+      z-index: 5;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>🐣 Egg Drop!</h1>
+
+  <!-- Clouds -->
+  <div class="cloud cloud1"></div>
+  <div class="cloud cloud2"></div>
+
+  <!-- Ground & Nest -->
+  <div class="ground"></div>
+  <div class="nest"></div>
+
+  <!-- Egg -->
+  <div id="egg-wrapper">
+    <svg id="egg-svg" viewBox="0 0 60 80" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <radialGradient id="eggGrad" cx="35%" cy="30%" r="65%">
+          <stop offset="0%"   stop-color="#fff9e6"/>
+          <stop offset="50%"  stop-color="#ffe8a0"/>
+          <stop offset="100%" stop-color="#ffd060"/>
+        </radialGradient>
+        <filter id="eggShadow" x="-20%" y="-20%" width="140%" height="140%">
+          <feDropShadow dx="2" dy="4" stdDeviation="3" flood-opacity="0.25"/>
+        </filter>
+      </defs>
+      <!-- Egg shape -->
+      <ellipse cx="30" cy="46" rx="22" ry="28" fill="url(#eggGrad)" filter="url(#eggShadow)"/>
+      <ellipse cx="30" cy="28" rx="16" ry="20" fill="url(#eggGrad)"/>
+      <!-- Shine -->
+      <ellipse cx="22" cy="28" rx="5" ry="7" fill="white" opacity="0.45"/>
+      <ellipse cx="20" cy="25" rx="2" ry="3" fill="white" opacity="0.6"/>
+    </svg>
+  </div>
+
+  <!-- Crack pieces -->
+  <div class="crack-container" id="crack-container">
+    <div class="crack-piece left"></div>
+    <div class="crack-piece right"></div>
+  </div>
+
+  <!-- Yolk -->
+  <div class="yolk" id="yolk"></div>
+
+  <!-- Impact stars -->
+  <span class="impact-star" id="star1" style="bottom:calc(40vh+40px);left:calc(50% - 55px)">💥</span>
+  <span class="impact-star" id="star2" style="bottom:calc(40vh+50px);left:calc(50% + 30px)">✨</span>
+  <span class="impact-star" id="star3" style="bottom:calc(40vh+20px);left:calc(50% + 50px)">⭐</span>
+
+  <!-- Restart -->
+  <button id="restart-btn" onclick="startAnimation()">🔄 Phir Se Girao!</button>
+
+<script>
+  // ---- Physics config ----
+  const GROUND_TOP = window.innerHeight * 0.6; // 60vh from top
+  const EGG_H = 80;
+  const NEST_OFFSET = 25; // egg lands a bit above ground visually
+
+  let animId = null;
+  let startTime = null;
+  let phase = 'fall'; // fall | bounce1 | bounce2 | shatter
+  let yPos = -80;
+
+  // Tweakable
+  const FALL_DURATION = 900;    // ms for main fall
+  const B1_DURATION   = 220;    // first small bounce
+  const B2_DURATION   = 130;    // second tiny bounce
+  const BOUNCE1_HEIGHT = 28;
+  const BOUNCE2_HEIGHT = 10;
+
+  const landY = GROUND_TOP - EGG_H - NEST_OFFSET + 15;
+
+  function easeIn(t) { return t * t * t; }
+  function easeOut(t) { return 1 - Math.pow(1-t, 3); }
+  function easeInOut(t) { return t < 0.5 ? 4*t*t*t : 1 - Math.pow(-2*t+2, 3)/2; }
+
+  const wrapper = document.getElementById('egg-wrapper');
+  const eggSvg  = document.getElementById('egg-svg');
+  const yolk    = document.getElementById('yolk');
+  const cracks  = document.getElementById('crack-container');
+  const btn     = document.getElementById('restart-btn');
+  const stars   = [document.getElementById('star1'),
+                   document.getElementById('star2'),
+                   document.getElementById('star3')];
+
+  function resetVisuals() {
+    eggSvg.style.display = 'block';
+    eggSvg.style.transform = 'rotate(0deg) scale(1)';
+    yolk.style.transform = 'translateX(-50%) scaleX(0) scaleY(0)';
+    yolk.style.transition = 'none';
+    cracks.style.display = 'none';
+    cracks.querySelectorAll('.crack-piece').forEach(p => {
+      p.style.opacity = '0';
+      p.style.transform = 'none';
+      p.style.transition = 'none';
+    });
+    stars.forEach(s => {
+      s.style.opacity = '0';
+      s.style.transform = 'scale(0)';
+      s.style.transition = 'none';
+    });
+    btn.style.opacity = '0';
+    btn.style.pointerEvents = 'none';
+  }
+
+  function startAnimation() {
+    if (animId) cancelAnimationFrame(animId);
+    resetVisuals();
+    yPos = -80;
+    wrapper.style.top = yPos + 'px';
+    phase = 'fall';
+    startTime = null;
+    animId = requestAnimationFrame(animate);
+  }
+
+  function animate(ts) {
+    if (!startTime) startTime = ts;
+    const elapsed = ts - startTime;
+
+    if (phase === 'fall') {
+      const t = Math.min(elapsed / FALL_DURATION, 1);
+      yPos = -80 + (landY + 80) * easeIn(t);
+
+      // Slight wobble rotation during fall
+      const wobble = Math.sin(t * Math.PI * 4) * 8 * (1 - t);
+      eggSvg.style.transform = `rotate(${wobble}deg)`;
+
+      wrapper.style.top = yPos + 'px';
+
+      if (t >= 1) {
+        // Squish on impact
+        eggSvg.style.transform = 'scaleX(1.35) scaleY(0.65)';
+        phase = 'bounce1';
+        startTime = ts;
+      }
+    }
+
+    else if (phase === 'bounce1') {
+      const t = Math.min(elapsed / B1_DURATION, 1);
+      const arc = Math.sin(t * Math.PI);
+      yPos = landY - arc * BOUNCE1_HEIGHT;
+
+      // Recover squish
+      const sq = 1 - 0.35 * (1 - t);
+      const sy = 1 + 0.35 * (1 - t) * 0.6;
+      eggSvg.style.transform = `scaleX(${sq < 0.95 ? sq : 1}) scaleY(${sy > 1.05 ? sy : 1})`;
+
+      wrapper.style.top = yPos + 'px';
+
+      if (t >= 1) {
+        eggSvg.style.transform = 'scaleX(1.15) scaleY(0.85)';
+        phase = 'bounce2';
+        startTime = ts;
+      }
+    }
+
+    else if (phase === 'bounce2') {
+      const t = Math.min(elapsed / B2_DURATION, 1);
+      const arc = Math.sin(t * Math.PI);
+      yPos = landY - arc * BOUNCE2_HEIGHT;
+      wrapper.style.top = yPos + 'px';
+      eggSvg.style.transform = `scaleX(${1 + 0.15*(1-t)}) scaleY(${1 - 0.15*(1-t)})`;
+
+      if (t >= 1) {
+        wrapper.style.top = landY + 'px';
+        phase = 'shatter';
+        startTime = ts;
+        triggerShatter();
+      }
+    }
+
+    if (phase !== 'shatter') {
+      animId = requestAnimationFrame(animate);
+    }
+  }
+
+  function triggerShatter() {
+    // Hide egg
+    setTimeout(() => {
+      eggSvg.style.transition = 'opacity 0.1s';
+      eggSvg.style.opacity = '0';
+    }, 60);
+
+    // Show crack pieces
+    cracks.style.display = 'block';
+    const pieces = cracks.querySelectorAll('.crack-piece');
+    setTimeout(() => {
+      pieces[0].style.transition = 'all 0.5s cubic-bezier(.2,.8,.4,1)';
+      pieces[0].style.opacity = '1';
+      pieces[0].style.transform = 'translate(-30px, -50px) rotate(-40deg)';
+
+      pieces[1].style.transition = 'all 0.5s cubic-bezier(.2,.8,.4,1)';
+      pieces[1].style.opacity = '1';
+      pieces[1].style.transform = 'translate(30px, -40px) rotate(35deg)';
+    }, 80);
+    setTimeout(() => {
+      pieces[0].style.transition = 'all 0.6s ease-in';
+      pieces[0].style.transform = 'translate(-40px, 20px) rotate(-60deg)';
+      pieces[0].style.opacity = '0';
+
+      pieces[1].style.transition = 'all 0.6s ease-in';
+      pieces[1].style.transform = 'translate(40px, 20px) rotate(60deg)';
+      pieces[1].style.opacity = '0';
+    }, 580);
+
+    // Yolk splat
+    setTimeout(() => {
+      yolk.style.transition = 'transform 0.25s cubic-bezier(.2,1.6,.4,1)';
+      yolk.style.transform = 'translateX(-50%) scaleX(1.8) scaleY(1)';
+    }, 100);
+
+    // Stars
+    stars.forEach((s, i) => {
+      setTimeout(() => {
+        s.style.transition = 'all 0.4s cubic-bezier(.2,1.4,.4,1)';
+        s.style.opacity = '1';
+        s.style.transform = 'scale(1.3)';
+        setTimeout(() => {
+          s.style.transition = 'all 0.5s ease-in';
+          s.style.opacity = '0';
+          s.style.transform = 'scale(0.5) translateY(20px)';
+        }, 500);
+      }, 100 + i * 80);
+    });
+
+    // Show restart button
+    setTimeout(() => {
+      btn.style.transition = 'opacity 0.4s';
+      btn.style.opacity = '1';
+      btn.style.pointerEvents = 'auto';
+    }, 900);
+  }
+
+  // Auto start
+  window.addEventListener('load', () => {
+    setTimeout(startAnimation, 300);
+  });
+</script>
+</body>
+</html>
